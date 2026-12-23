@@ -2,7 +2,7 @@
 
 Tedarikçiden gelen büyük XML dosyasını içe aktaran, ürünleri TRY fiyatına göre listeleyen ve sipariş öncesinde stok ayıran katalog servisi.
 
-> **Durum:** A, B ve C görevleri çalışıyor. Listeleme index'leri ve `DIAGNOSIS.md` henüz eklenmedi. Bu dosya proje ilerledikçe güncellenir; ölçülmemiş hiçbir değer burada sonuç olarak yazılmaz.
+> **Durum:** A, B ve C görevleri çalışıyor. `DIAGNOSIS.md` henüz yazılmadı. Bu dosya proje ilerledikçe güncellenir; ölçülmemiş hiçbir değer burada sonuç olarak yazılmaz.
 
 **Teknolojiler:** .NET 8 Web API, EF Core 8, SQL Server 2022, Docker Compose
 
@@ -177,7 +177,7 @@ Her karar, ilgili aşama başlamadan verilir. Seçenekler, karar verildikten son
 | 2 | Yarım kalan ve eş zamanlı aktarımlar | Baştan işleme / kaldığı yerden devam; sıraya alma / reddetme | ✅ Kesilen aktarım baştan işlenir, aynı anda tek aktarım çalışır, diğerleri sırada `Running` görünür |
 | 4 | Stok eş zamanlılığı | Koşullu `UPDATE` / kötümser kilit / iyimser kontrol | ✅ SKU sırasıyla koşullu `UPDATE`: kontrol ve yazma tek adımdır |
 | 5 | Fiyat yenileme | `PUT` isteği içinde / arka planda | ✅ `PUT` isteği içinde: istek dönünce yeni kur her yerde geçerlidir |
-| 5 | Listeleme index'leri | Gerçek veri üzerindeki sorgu planlarına göre | Açık |
+| 5 | Listeleme index'leri | Dar 3 index / kapsayan 3 index / kapsayan 4 index | ✅ Kapsayan 3 index: ölçümler "Index gerekçeleri" bölümünde |
 
 ## Varsayımlar
 
@@ -212,10 +212,11 @@ Case'in açık bıraktığı davranışlar, kararlaştırıldıkça buraya eklen
 
 | Ölçüm | Sonuç |
 |---|---|
-| Boş veritabanına aktarım | 86 saniye |
-| Aynı dosyanın yeniden aktarımı (tüm satırlar güncellenir) | yaklaşık 125 saniye |
-| API sürecinin en yüksek belleği | 267 MB (sınır 512 MB) |
-| API container'ının en yüksek belleği | 227 MB |
+| Boş veritabanına aktarım | 110 saniye (listeleme index'leri eklenmeden önce 86) |
+| Aynı dosyanın yeniden aktarımı (tüm satırlar güncellenir) | 121 saniye |
+| API sürecinin en yüksek belleği | 266 MB (sınır 512 MB) |
+| API container'ının en yüksek belleği | 197 MB |
+| `PUT /rates/USD` | yaklaşık 3 saniye |
 
 Aktarımdan sonra okunan, hatalı, ürün ve varyant sayıları `feed-1.xml.summary.json` ile aynıdır.
 
@@ -223,14 +224,36 @@ Aktarımdan sonra okunan, hatalı, ürün ve varyant sayıları `feed-1.xml.summ
 
 - Süre: `Imports` tablosundaki `StartedAt` ve `FinishedAt` farkı. Yeniden aktarımda sırada bekleme süresi hariçtir.
 - Süreç belleği: aktarım bitince `docker compose exec api grep VmHWM /proc/1/status`. Sürecin açılıştan beri ulaştığı en yüksek değerdir.
+- Kur değişimi: isteğin toplam süresi. Yanıt döndüğünde bütün fiyatlar yeni kurla güncellenmiştir.
 - Container belleği: `docker compose exec api cat /sys/fs/cgroup/memory.peak`
 
 **Kesinti denemesi:** Aktarım yaklaşık 69.000 kayıt okunmuşken `docker kill --signal KILL` ile kesildi. API yeniden açılınca aktarım yeni istek gerekmeden baştan işlendi. Sonuç, kesintisiz aktarımla satır sayıları, stok ve fiyat toplamları ve içerik özeti (`CHECKSUM_AGG`) bakımından aynı çıktı.
 
 ## Index gerekçeleri
 
-_5. aşamada sorgu planlarıyla birlikte doldurulacak._
+199.020 ürünle, bir sayfa (20 ürün) için okunan 8 KB'lık veri sayfası sayısı (`SET STATISTICS IO`):
+
+| Sorgu | Index yok | Dar 3 index | Kapsayan 3 index (seçilen) | Kapsayan 4 index |
+|---|---|---|---|---|
+| Kategori, artan fiyat | 3010 | 64 | 3 | 3 |
+| Kategori, azalan fiyat | 3010 | 3010 | 14 | 14 |
+| Marka, artan fiyat | 3010 | 64 | 3 | 3 |
+| Fiyat aralığı, artan fiyat | 3010 | 64 | 3 | 3 |
+| Filtresiz, azalan fiyat | 3174 | 3174 | 2096 | 3 |
+| Index boyutu | - | 19 MB | 46 MB | 62 MB |
+
+| Index | Neden |
+|---|---|
+| `(Category, PriceTry) INCLUDE (Name, Brand)` | Eşitlikle aranan kategori başta, sıralanan fiyat sonda: ürünler hazır sıralı okunur |
+| `(Brand, PriceTry) INCLUDE (Name, Category)` | Aynı gerekçe, marka filtresi için |
+| `(PriceTry) INCLUDE (Name, Category, Brand)` | Kategori ve marka verilmeden yapılan fiyat filtresi ve sıralaması |
+
+- `INCLUDE` sütunları sayesinde ana tabloya gidilmez. Bunlar olmadan SQL Server, azalan fiyat sorgusunda index yerine bütün tabloyu taramayı seçti.
+- Kategori ve marka birlikte verildiğinde ayrı index gerekmedi: fiyat aralığıyla birlikte 4 okuma yetti.
+- Eşit fiyatlarda `code` hep artan olduğu için azalan sıralama index'in tersten okunmasıyla karşılanamaz. Filtresiz azalan sıralama yaklaşık 30 ms sürdüğü için dördüncü index eklenmedi.
+- Bedeli: boş veritabanına aktarım 86 saniyeden 110 saniyeye, USD kurunun değişmesi yaklaşık 1 saniyeden 3 saniyeye çıktı.
 
 ## Bilinen eksikler
 
-Listeleme index'leri ve `DIAGNOSIS.md` henüz eklenmedi. Teslimde kalan eksikler ve nasıl tamamlanacakları burada listelenecek.
+- `DIAGNOSIS.md` henüz yazılmadı.
+- Uygulamayı her seferinde çökerten bir dosya, her açılışta yeniden denenir. `Imports` tablosuna deneme sayacı eklenip birkaç denemeden sonra `Failed` yapılabilir.

@@ -143,6 +143,18 @@ namespace Catalog.Api.Migrations
 
                     b.HasKey("Code");
 
+                    b.HasIndex("PriceTry");
+
+                    SqlServerIndexBuilderExtensions.IncludeProperties(b.HasIndex("PriceTry"), new[] { "Name", "Category", "Brand" });
+
+                    b.HasIndex("Brand", "PriceTry");
+
+                    SqlServerIndexBuilderExtensions.IncludeProperties(b.HasIndex("Brand", "PriceTry"), new[] { "Name", "Category" });
+
+                    b.HasIndex("Category", "PriceTry");
+
+                    SqlServerIndexBuilderExtensions.IncludeProperties(b.HasIndex("Category", "PriceTry"), new[] { "Name", "Brand" });
+
                     b.ToTable("Products");
                 });
 

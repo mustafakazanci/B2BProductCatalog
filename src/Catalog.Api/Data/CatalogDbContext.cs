@@ -27,6 +27,12 @@ public class CatalogDbContext(DbContextOptions<CatalogDbContext> options) : DbCo
             e.Property(p => p.Category).HasColumnType("varchar(32)");
             e.Property(p => p.Brand).HasColumnType("varchar(32)");
             e.Property(p => p.PriceTry).HasPrecision(18, 2);
+
+            // Listeleme index'leri. Dönen bütün sütunları içerirler, böylece ana tabloya gidilmez.
+            // Code birincil anahtar olduğu için her index'in sonunda zaten bulunur.
+            e.HasIndex(p => new { p.Category, p.PriceTry }).IncludeProperties(p => new { p.Name, p.Brand });
+            e.HasIndex(p => new { p.Brand, p.PriceTry }).IncludeProperties(p => new { p.Name, p.Category });
+            e.HasIndex(p => p.PriceTry).IncludeProperties(p => new { p.Name, p.Category, p.Brand });
         });
 
         model.Entity<ProductDescription>(e =>
