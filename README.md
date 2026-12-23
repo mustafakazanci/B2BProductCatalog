@@ -1,0 +1,155 @@
+# B2B Ürün Kataloğu
+
+Tedarikçiden gelen büyük XML dosyasını içe aktaran, ürünleri TRY fiyatına göre listeleyen ve sipariş öncesinde stok ayıran katalog servisi.
+
+> **Durum:** Planlama aşaması. Henüz uygulama kodu yok. Bu dosya proje ilerledikçe güncellenir; ölçülmemiş hiçbir değer burada sonuç olarak yazılmaz.
+
+**Teknolojiler:** .NET 8 Web API, EF Core 8, SQL Server 2022, Docker Compose
+
+## Çalıştırma
+
+_1. aşamada doldurulacak._ Hedef: `docker compose up` ile API'nin `http://localhost:8080` adresinde açılması ve şemanın otomatik oluşması.
+
+Örnek veriyi üretmek için (Python 3 yeterlidir):
+
+```bash
+python3 generate_feed.py --out data/small.xml --products 1000
+python3 generate_feed.py --out data/feed-1.xml
+```
+
+## Testler
+
+_İlk testlerle birlikte doldurulacak._
+
+## Gereksinimler
+
+Durum: ⬜ başlamadı, 🟡 sürüyor, ✅ test edildi
+
+### Ortam
+
+| No | Gereksinim | Durum |
+|---|---|---|
+| O1 | .NET 8 Web API, EF Core 8, SQL Server 2022 | ⬜ |
+| O2 | `docker compose up` ile açılış, otomatik şema | ⬜ |
+| O3 | Servis adları `api` ve `db`, API `http://localhost:8080` adresinde | ⬜ |
+| O4 | `./data` klasörü `api` içinde `/data` olarak bağlı | ⬜ |
+| O5 | `api`: 512 MB bellek ve 512 MB `memswap_limit` | ⬜ |
+| O6 | `db`: 3 GB bellek ve `MSSQL_MEMORY_LIMIT_MB=2458` | ⬜ |
+
+### A. XML içe aktarımı
+
+| No | Gereksinim | Durum |
+|---|---|---|
+| A1 | `POST /imports` arka planda işler, `202` ve `id` döner | ⬜ |
+| A2 | `GET /imports/{id}`: `status` (`Running`, `Completed`, `Failed`), `recordsRead`, `invalidRecords` | ⬜ |
+| A3 | Ürün `code`, varyant `sku` ile tanınır; yoksa eklenir, varsa güncellenir | ⬜ |
+| A4 | Adı boş, fiyatı negatif, stoğu sayı olmayan veya para birimi bilinmeyen ürün tamamen reddedilir, nedeni kaydedilir, aktarım sürer | ⬜ |
+| A5 | Dosyada tekrar eden üründe son geçerli kayıt esastır | ⬜ |
+| A6 | Yarıda kesilmiş aktarımdan sonra bile yeniden işleme doğru sonuç verir, kayıtlar çoğalmaz | ⬜ |
+
+### B. Ürün listeleme
+
+| No | Gereksinim | Durum |
+|---|---|---|
+| B1 | İsteğe bağlı `category`, `brand`, `minPrice`, `maxPrice` filtreleri | ⬜ |
+| B2 | `price_asc` / `price_desc` sıralaması, eşit fiyatta `code` sırası | ⬜ |
+| B3 | Sayfalama, `pageSize` en fazla 100, yanıtta `items` ve `totalCount` | ⬜ |
+| B4 | Fiyat, en ucuz varyantın TRY karşılığıdır (liste fiyatı × kur, iki ondalık) | ⬜ |
+| B5 | `PUT /rates/{currency}` sonrası yeni kur en geç 60 saniyede fiyata, filtreye ve sıralamaya yansır | ⬜ |
+
+### C. Stok rezervasyonu
+
+| No | Gereksinim | Durum |
+|---|---|---|
+| C1 | `POST /reservations` başarılıysa `201`, `id` ve `status` döner | ⬜ |
+| C2 | `GET /variants/{sku}/stock`: `onHand`, `reserved`, `available` | ⬜ |
+| C3 | `available = onHand − reserved` hiçbir zaman sıfırın altına düşmez | ⬜ |
+| C4 | Kalemlerin ya hepsi ayrılır ya hiçbiri; stok yetmezse `409` | ⬜ |
+| C5 | Onay `onHand` ve `reserved` değerlerinden, iptal yalnızca `reserved` değerinden düşer | ⬜ |
+| C6 | Aynı işlemin tekrarı `200` döner ve stoğu değiştirmez; çelişen işlem `409` döner | ⬜ |
+| C7 | Kurallar eş zamanlı isteklerde ve birden fazla uygulama kopyasında geçerlidir | ⬜ |
+| C8 | Son stok yarışı, gerçek SQL Server üzerinde otomatik testle doğrulanır | ⬜ |
+
+### D. Teşhis, teslim ve bonus
+
+| No | Gereksinim | Durum |
+|---|---|---|
+| D1 | `DIAGNOSIS.md`, en fazla 1 sayfa | ⬜ |
+| T1 | README: komutlar, kararlar, index gerekçeleri, süre ve bellek ölçümü, eksikler | 🟡 |
+| T2 | `generate_feed.py` kökte, üretilen XML dosyaları depoda değil | 🟡 |
+| X1 | Bonus: `Idempotency-Key`; aynı gövde aynı rezervasyonu, farklı gövde `422` döner | ⬜ |
+| X2 | Bonus: `RESERVATION_TTL_SECONDS` (varsayılan 900); süresi geçen onaylanamaz (`409`), stok 30 saniyede serbest kalır | ⬜ |
+
+**Kapsam dışı:** arayüz, kimlik doğrulama, ödeme, mesaj kuyruğu, canlıya kurulum. Aktif rezervasyon varken yapılan içe aktarım da ele alınmaz.
+
+## Yol haritası
+
+| Aşama | İçerik | Karşıladığı | Tamamlanma ölçütü |
+|---|---|---|---|
+| 0 | Geliştirme ortamı, Git, kurallar | T2 | Gerekli araçlar çalışıyor |
+| 1 | Docker Compose, API iskeleti, şema | O1-O6 | Boş volume ile tek komutla açılıyor, sınırlar doğrulandı |
+| 2 | İçe aktarma, `small.xml` ile | A1-A6 | Sayılar `.summary.json` ile aynı, ikinci çalıştırma sonucu değiştirmiyor |
+| 3 | `feed-1.xml` ile ölçüm ve kesinti denemesi | A6, O5 | Bellek sınırı aşılmadan tamamlanıyor, kesinti sonrası sonuç doğru |
+| 4 | Rezervasyon ve yarış testleri | C1-C8 | Stok eksiye düşmüyor, iki uygulama kopyasında da doğru |
+| 5 | Listeleme, kurlar, index'ler | B1-B5 | Sonuçlar doğru, sorgu planları index'leri kullanıyor |
+| 6 | Teşhis yazısı ve README | D1, T1 | Belgeler eksiksiz |
+| 7 | Bonuslar | X1, X2 | Yarış altında test edildi |
+| 8 | Temiz kopyadan son kontrol | Hepsi | Yeni klonda kurulum ve testler geçiyor |
+
+1. aşama her şeyin temelidir. 3, 4 ve 5. aşamalar 2. aşamanın verisine dayanır. Index'ler gerçek hacim gerektirdiği için 3. aşamadan sonra gelir. Bonuslar, zorunlu kısım tamamlanmadan başlamaz.
+
+## Teknik kararlar
+
+### Verilen kararlar
+
+| Karar | Neden | Bedeli |
+|---|---|---|
+| Ürünün TRY fiyatı saklanır, kur değişince yeniden hesaplanır | Fiyat filtresi ve sıralaması index kullanabilir; okuma, kur değişiminden çok daha sıktır | Kur değişimi çok sayıda ürünü güncelleyebilir |
+| Aktarım sürerken kısmen güncellenmiş veri görülebilir | Kısa transaction'lar daha az kilit ve log kullanır | Okuyucular geçici olarak eski ve yeni ürünleri birlikte görür |
+
+### Karar noktaları
+
+Her karar, ilgili aşama başlamadan verilir. Seçenekler, karar verildikten sonra da listede kalır.
+
+| Aşama | Karar | Seçenekler | Sonuç |
+|---|---|---|---|
+| 1 | Proje yapısı | Tek API ve test projesi / çok katmanlı çözüm | ✅ Tek API ve test projesi: kapsam küçük, akışı izlemek kolay |
+| 1 | Birincil anahtar | `code` ve `sku` / ayrı sayısal kimlik | ✅ `code` ve `sku`: case kayıtları bunlarla tanımlıyor |
+| 1 | Açıklama metni | Ürün tablosunda / ayrı tabloda | ✅ Ayrı tabloda: uzun metin listeleme sorgularına yük olmaz |
+| 1 | Şemanın uygulanması | API açılışında kilitli migration / ayrı migration adımı | ✅ API açılışında kilitli migration: tek komutla kurulum, kopyalar çakışmaz |
+| 1 | Kodların karşılaştırılması | Birebir (büyük/küçük harf duyarlı) / harf duyarsız | ✅ Birebir: `P1-a` ve `P1-A` farklıdır; SQL Server tarafında C# ile uyumlu BIN2 collation kullanılır |
+| 1 | Negatif stok | Ürünü reddetme / kabul etme | ✅ Ürünü reddetme: neden `ImportErrors` tablosuna yazılır, veritabanında `OnHand >= 0` kontrolü bulunur |
+| 2 | Toplu yazma | Ara tablo ve küme bazlı SQL / tablo değerli parametre / EF Core | Açık |
+| 2 | Yarım kalan ve eş zamanlı aktarımlar | Baştan işleme / kaldığı yerden devam; sıraya alma / reddetme | Açık |
+| 4 | Stok eş zamanlılığı | Koşullu `UPDATE` / kötümser kilit / iyimser kontrol | Açık |
+| 5 | Fiyat yenileme | `PUT` isteği içinde / arka planda | Açık |
+| 5 | Listeleme index'leri | Gerçek veri üzerindeki sorgu planlarına göre | Açık |
+
+## Varsayımlar
+
+Case'in açık bıraktığı davranışlar, kararlaştırıldıkça buraya eklenir.
+
+- Ürün ve varyant kodlarında büyük ve küçük harf farklı kabul edilir.
+- Varyantlarından birinin stoğu negatif olan ürün, hatalı kayıt sayılır ve tamamen reddedilir.
+
+## Geliştirme kuralları
+
+- Gereksinimler case metnindeki haliyle uygulanır.
+- Bir soyutlama ancak bugün çözdüğü somut bir sorun varsa eklenir.
+- Stok doğruluğu uygulama belleğine değil, veritabanına dayanır.
+- Dosya ve veri akış halinde veya sınırlı partilerle işlenir; tamamı belleğe alınmaz.
+- Para değerleri `decimal` ile tutulur, TRY dönüşümü tek yerde yapılır.
+- Test edilmeyen görev tamamlanmış sayılmaz. Stok ve SQL davranışı gerçek SQL Server üzerinde test edilir.
+- Her tamamlanan görev ayrı ve anlamlı bir commit olur.
+
+## Ölçümler
+
+_3. aşamada doldurulacak:_ `feed-1.xml` aktarım süresi, uygulamanın en yüksek bellek kullanımı ve ölçüm yöntemi.
+
+## Index gerekçeleri
+
+_5. aşamada sorgu planlarıyla birlikte doldurulacak._
+
+## Bilinen eksikler
+
+Henüz uygulama kodu yok. Teslimde kalan eksikler ve nasıl tamamlanacakları burada listelenecek.

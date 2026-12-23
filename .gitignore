@@ -1,0 +1,55 @@
+# .NET derleme çıktıları
+[Bb]in/
+[Oo]bj/
+[Dd]ebug/
+[Rr]elease/
+artifacts/
+publish/
+
+# Test ve kapsam sonuçları
+[Tt]est[Rr]esults/
+*.trx
+*.coverage
+coverage*.xml
+coverage*.json
+
+# IDE ve kullanıcıya özel dosyalar
+.vs/
+.vscode/
+.idea/
+*.user
+*.suo
+*.DotSettings.user
+
+# Gizli bilgiler ve yerel ayarlar
+.env
+.env.*
+!.env.example
+appsettings.*.local.json
+docker-compose.override.yml
+docker-compose.override.yaml
+compose.override.yml
+compose.override.yaml
+.claude/settings.local.json
+
+# generate_feed.py çıktıları (yaklaşık 690 MB, depoya eklenmemeli)
+/*.xml
+/data/*
+!/data/.gitkeep
+*.xml.summary.json
+
+# SQL Server veri dosyaları
+*.mdf
+*.ndf
+*.ldf
+*.bak
+
+# Python
+__pycache__/
+*.pyc
+
+# Günlükler ve işletim sistemi dosyaları
+*.log
+Thumbs.db
+Desktop.ini
+.DS_Store

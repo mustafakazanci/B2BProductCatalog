@@ -1,0 +1,31 @@
+# Metin dosyaları depoda LF ile saklanır
+* text=auto
+
+# Linux container'larında çalışan veya okunan dosyalar her zaman LF olmalı
+*.sh            text eol=lf
+*.py            text eol=lf
+*.sql           text eol=lf
+*.yml           text eol=lf
+*.yaml          text eol=lf
+Dockerfile      text eol=lf
+.dockerignore   text eol=lf
+.env.example    text eol=lf
+
+# .NET kaynakları
+*.cs            text diff=csharp
+*.csproj        text
+*.json          text
+*.md            text
+
+# Windows betikleri
+*.cmd           text eol=crlf
+*.bat           text eol=crlf
+
+# Çözüm dosyası
+*.sln           text eol=crlf
+
+# İkili dosyalar
+*.png           binary
+*.jpg           binary
+*.zip           binary
+*.dll           binary
