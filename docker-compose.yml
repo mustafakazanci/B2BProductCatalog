@@ -1,0 +1,39 @@
+services:
+  api:
+    build:
+      context: .
+      dockerfile: src/Catalog.Api/Dockerfile
+    ports:
+      - "8080:8080"
+    environment:
+      ConnectionStrings__Catalog: "Server=db;Database=Catalog;User Id=sa;Password=${MSSQL_SA_PASSWORD:-Catalog_Local_2026};TrustServerCertificate=True"
+    volumes:
+      - ./data:/data
+    mem_limit: 512m
+    memswap_limit: 512m # mem_limit ile aynı: container takas alanı kullanamaz
+    depends_on:
+      db:
+        condition: service_healthy
+
+  db:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    environment:
+      ACCEPT_EULA: "Y"
+      # Varsayılan parola yalnızca yerel kullanım içindir
+      MSSQL_SA_PASSWORD: ${MSSQL_SA_PASSWORD:-Catalog_Local_2026}
+      MSSQL_MEMORY_LIMIT_MB: "2458"
+    ports:
+      - "127.0.0.1:14333:1433" # yalnızca bu bilgisayardan erişilir
+    volumes:
+      - db-data:/var/opt/mssql
+    mem_limit: 3g
+    healthcheck:
+      # $$ sayesinde parola Compose tarafından değil, container içinde okunur
+      test: ["CMD-SHELL", "/opt/mssql-tools18/bin/sqlcmd -C -S localhost -U sa -P \"$$MSSQL_SA_PASSWORD\" -Q 'SELECT 1' -b -o /dev/null"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 30s
+
+volumes:
+  db-data:

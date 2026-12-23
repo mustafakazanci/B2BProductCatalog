@@ -1,0 +1,9 @@
+# Üretilen XML dosyaları (yaklaşık 690 MB) derlemeye gönderilmemeli
+data/
+
+.git/
+.vs/
+.vscode/
+**/bin/
+**/obj/
+**/.env
