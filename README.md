@@ -2,7 +2,7 @@
 
 Tedarikçiden gelen büyük XML dosyasını içe aktaran, ürünleri TRY fiyatına göre listeleyen ve sipariş öncesinde stok ayıran katalog servisi.
 
-> **Durum:** A, B ve C görevleri çalışıyor. `DIAGNOSIS.md` henüz yazılmadı. Bu dosya proje ilerledikçe güncellenir; ölçülmemiş hiçbir değer burada sonuç olarak yazılmaz.
+> **Durum:** Zorunlu görevler (A, B, C ve D) tamamlandı, bonuslar yapılmadı. D görevinin yanıtı [DIAGNOSIS.md](DIAGNOSIS.md) dosyasındadır.
 
 **Teknolojiler:** .NET 8 Web API, EF Core 8, SQL Server 2022, Docker Compose
 
@@ -14,7 +14,7 @@ docker compose up --build
 
 API `http://localhost:8080` adresinde açılır, şema otomatik oluşur. Veritabanına bu bilgisayardan `127.0.0.1,14333` ile bağlanılabilir.
 
-Örnek veriyi üretmek için (Python 3 yeterlidir):
+Örnek veriyi üretmek için (Python 3 yeterlidir, Windows'ta komut `python` olabilir):
 
 ```bash
 python3 generate_feed.py --out data/small.xml --products 1000
@@ -59,6 +59,7 @@ dotnet test
 B2BProductCatalog.sln
 docker-compose.yml
 generate_feed.py
+DIAGNOSIS.md           D görevinin yanıtı
 data/                  Üretilen XML dosyaları (depoya eklenmez)
 src/Catalog.Api/
   Program.cs           Servis kayıtları ve başlatma
@@ -125,8 +126,8 @@ Durum: ⬜ başlamadı, 🟡 sürüyor, ✅ test edildi
 
 | No | Gereksinim | Durum |
 |---|---|---|
-| D1 | `DIAGNOSIS.md`, en fazla 1 sayfa | ⬜ |
-| T1 | README: komutlar, kararlar, index gerekçeleri, süre ve bellek ölçümü, eksikler | 🟡 |
+| D1 | `DIAGNOSIS.md`, en fazla 1 sayfa | ✅ |
+| T1 | README: komutlar, kararlar, index gerekçeleri, süre ve bellek ölçümü, eksikler | ✅ |
 | T2 | `generate_feed.py` kökte, üretilen XML dosyaları depoda değil | 🟡 |
 | X1 | Bonus: `Idempotency-Key`; aynı gövde aynı rezervasyonu, farklı gövde `422` döner | ⬜ |
 | X2 | Bonus: `RESERVATION_TTL_SECONDS` (varsayılan 900); süresi geçen onaylanamaz (`409`), stok 30 saniyede serbest kalır | ⬜ |
@@ -268,5 +269,9 @@ Aktarımdan sonra okunan, hatalı, ürün ve varyant sayıları `feed-1.xml.summ
 
 ## Bilinen eksikler
 
-- `DIAGNOSIS.md` henüz yazılmadı.
 - Uygulamayı her seferinde çökerten bir dosya, her açılışta yeniden denenir. `Imports` tablosuna deneme sayacı eklenip birkaç denemeden sonra `Failed` yapılabilir.
+- Ret nedenleri yalnızca `ImportErrors` tablosunda durur. `GET /imports/{id}/errors` gibi sayfalı bir uç eklenebilir.
+- Kur değişimi, fiyatlar güncellenene kadar yanıt vermez (199.020 üründe yaklaşık 3 saniye). Ürün sayısı çok artarsa güncelleme arka plana alınabilir.
+- `totalCount` her istekte yeniden sayılır ve ileri sayfalarda atlanan satırlar da okunur. Yük artarsa sayı kısa süreli önbelleğe alınabilir, sayfalama son görülen kayda göre yapılabilir.
+- API veritabanına `sa` kullanıcısıyla bağlanır. Canlı ortamda yetkisi sınırlı bir kullanıcı ve depo dışında tutulan bir parola gerekir.
+- Bonuslar (`Idempotency-Key` ve rezervasyon süre dolumu) yapılmadı.
