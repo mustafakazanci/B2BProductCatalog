@@ -60,7 +60,7 @@ Durum: ⬜ başlamadı, 🟡 sürüyor, ✅ test edildi
 | A3 | Ürün `code`, varyant `sku` ile tanınır; yoksa eklenir, varsa güncellenir | ✅ |
 | A4 | Adı boş, fiyatı negatif, stoğu sayı olmayan veya para birimi bilinmeyen ürün tamamen reddedilir, nedeni kaydedilir, aktarım sürer | ✅ |
 | A5 | Dosyada tekrar eden üründe son geçerli kayıt esastır | ✅ |
-| A6 | Yarıda kesilmiş aktarımdan sonra bile yeniden işleme doğru sonuç verir, kayıtlar çoğalmaz | 🟡 |
+| A6 | Yarıda kesilmiş aktarımdan sonra bile yeniden işleme doğru sonuç verir, kayıtlar çoğalmaz | ✅ |
 
 ### B. Ürün listeleme
 
@@ -169,7 +169,24 @@ Case'in açık bıraktığı davranışlar, kararlaştırıldıkça buraya eklen
 
 ## Ölçümler
 
-_3. aşamada doldurulacak:_ `feed-1.xml` aktarım süresi, uygulamanın en yüksek bellek kullanımı ve ölçüm yöntemi.
+`feed-1.xml` (686 MB, 200.393 kayıt), compose'daki bellek sınırlarıyla. Bilgisayar: Intel i7-11600H, 16 GB RAM, Windows 11 üzerinde Docker Desktop.
+
+| Ölçüm | Sonuç |
+|---|---|
+| Boş veritabanına aktarım | 86 saniye |
+| Aynı dosyanın yeniden aktarımı (tüm satırlar güncellenir) | yaklaşık 125 saniye |
+| API sürecinin en yüksek belleği | 267 MB (sınır 512 MB) |
+| API container'ının en yüksek belleği | 227 MB |
+
+Aktarımdan sonra okunan, hatalı, ürün ve varyant sayıları `feed-1.xml.summary.json` ile aynıdır.
+
+**Nasıl ölçüldü?**
+
+- Süre: `Imports` tablosundaki `StartedAt` ve `FinishedAt` farkı. Yeniden aktarımda sırada bekleme süresi hariçtir.
+- Süreç belleği: aktarım bitince `docker compose exec api grep VmHWM /proc/1/status`. Sürecin açılıştan beri ulaştığı en yüksek değerdir.
+- Container belleği: `docker compose exec api cat /sys/fs/cgroup/memory.peak`
+
+**Kesinti denemesi:** Aktarım yaklaşık 69.000 kayıt okunmuşken `docker kill --signal KILL` ile kesildi. API yeniden açılınca aktarım yeni istek gerekmeden baştan işlendi. Sonuç, kesintisiz aktarımla satır sayıları, stok ve fiyat toplamları ve içerik özeti (`CHECKSUM_AGG`) bakımından aynı çıktı.
 
 ## Index gerekçeleri
 
