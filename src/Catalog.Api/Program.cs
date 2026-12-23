@@ -1,4 +1,5 @@
 using Catalog.Api.Data;
+using Catalog.Api.Imports;
 using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -6,6 +7,8 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddControllers();
 builder.Services.AddDbContext<CatalogDbContext>(options =>
     options.UseSqlServer(builder.Configuration.GetConnectionString("Catalog")));
+
+builder.Services.AddHostedService<ImportWorker>();
 
 var app = builder.Build();
 

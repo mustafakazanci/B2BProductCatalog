@@ -2,13 +2,17 @@
 
 Tedarikçiden gelen büyük XML dosyasını içe aktaran, ürünleri TRY fiyatına göre listeleyen ve sipariş öncesinde stok ayıran katalog servisi.
 
-> **Durum:** Planlama aşaması. Henüz uygulama kodu yok. Bu dosya proje ilerledikçe güncellenir; ölçülmemiş hiçbir değer burada sonuç olarak yazılmaz.
+> **Durum:** Ortam, şema ve XML içe aktarımı hazır. Rezervasyon ve listeleme henüz yok. Bu dosya proje ilerledikçe güncellenir; ölçülmemiş hiçbir değer burada sonuç olarak yazılmaz.
 
 **Teknolojiler:** .NET 8 Web API, EF Core 8, SQL Server 2022, Docker Compose
 
 ## Çalıştırma
 
-_1. aşamada doldurulacak._ Hedef: `docker compose up` ile API'nin `http://localhost:8080` adresinde açılması ve şemanın otomatik oluşması.
+```bash
+docker compose up --build
+```
+
+API `http://localhost:8080` adresinde açılır, şema otomatik oluşur. Veritabanına bu bilgisayardan `localhost,14333` ile bağlanılabilir.
 
 Örnek veriyi üretmek için (Python 3 yeterlidir):
 
@@ -17,9 +21,20 @@ python3 generate_feed.py --out data/small.xml --products 1000
 python3 generate_feed.py --out data/feed-1.xml
 ```
 
+Aktarımı başlatmak ve durumunu görmek için:
+
+```bash
+curl -X POST http://localhost:8080/imports -H "Content-Type: application/json" -d '{"fileName":"small.xml"}'
+curl http://localhost:8080/imports/{id}
+```
+
 ## Testler
 
-_İlk testlerle birlikte doldurulacak._
+```bash
+dotnet test
+```
+
+.NET 8 SDK ve çalışan bir Docker gerekir. Testler geçici bir SQL Server 2022 container'ı açar ve bitince siler.
 
 ## Gereksinimler
 
@@ -29,23 +44,23 @@ Durum: ⬜ başlamadı, 🟡 sürüyor, ✅ test edildi
 
 | No | Gereksinim | Durum |
 |---|---|---|
-| O1 | .NET 8 Web API, EF Core 8, SQL Server 2022 | ⬜ |
-| O2 | `docker compose up` ile açılış, otomatik şema | ⬜ |
-| O3 | Servis adları `api` ve `db`, API `http://localhost:8080` adresinde | ⬜ |
-| O4 | `./data` klasörü `api` içinde `/data` olarak bağlı | ⬜ |
-| O5 | `api`: 512 MB bellek ve 512 MB `memswap_limit` | ⬜ |
-| O6 | `db`: 3 GB bellek ve `MSSQL_MEMORY_LIMIT_MB=2458` | ⬜ |
+| O1 | .NET 8 Web API, EF Core 8, SQL Server 2022 | ✅ |
+| O2 | `docker compose up` ile açılış, otomatik şema | ✅ |
+| O3 | Servis adları `api` ve `db`, API `http://localhost:8080` adresinde | ✅ |
+| O4 | `./data` klasörü `api` içinde `/data` olarak bağlı | ✅ |
+| O5 | `api`: 512 MB bellek ve 512 MB `memswap_limit` | ✅ |
+| O6 | `db`: 3 GB bellek ve `MSSQL_MEMORY_LIMIT_MB=2458` | ✅ |
 
 ### A. XML içe aktarımı
 
 | No | Gereksinim | Durum |
 |---|---|---|
-| A1 | `POST /imports` arka planda işler, `202` ve `id` döner | ⬜ |
-| A2 | `GET /imports/{id}`: `status` (`Running`, `Completed`, `Failed`), `recordsRead`, `invalidRecords` | ⬜ |
-| A3 | Ürün `code`, varyant `sku` ile tanınır; yoksa eklenir, varsa güncellenir | ⬜ |
-| A4 | Adı boş, fiyatı negatif, stoğu sayı olmayan veya para birimi bilinmeyen ürün tamamen reddedilir, nedeni kaydedilir, aktarım sürer | ⬜ |
-| A5 | Dosyada tekrar eden üründe son geçerli kayıt esastır | ⬜ |
-| A6 | Yarıda kesilmiş aktarımdan sonra bile yeniden işleme doğru sonuç verir, kayıtlar çoğalmaz | ⬜ |
+| A1 | `POST /imports` arka planda işler, `202` ve `id` döner | ✅ |
+| A2 | `GET /imports/{id}`: `status` (`Running`, `Completed`, `Failed`), `recordsRead`, `invalidRecords` | ✅ |
+| A3 | Ürün `code`, varyant `sku` ile tanınır; yoksa eklenir, varsa güncellenir | ✅ |
+| A4 | Adı boş, fiyatı negatif, stoğu sayı olmayan veya para birimi bilinmeyen ürün tamamen reddedilir, nedeni kaydedilir, aktarım sürer | ✅ |
+| A5 | Dosyada tekrar eden üründe son geçerli kayıt esastır | ✅ |
+| A6 | Yarıda kesilmiş aktarımdan sonra bile yeniden işleme doğru sonuç verir, kayıtlar çoğalmaz | 🟡 |
 
 ### B. Ürün listeleme
 
@@ -119,10 +134,13 @@ Her karar, ilgili aşama başlamadan verilir. Seçenekler, karar verildikten son
 | 1 | Şemanın uygulanması | API açılışında kilitli migration / ayrı migration adımı | ✅ API açılışında kilitli migration: tek komutla kurulum, kopyalar çakışmaz |
 | 1 | Kodların karşılaştırılması | Birebir (büyük/küçük harf duyarlı) / harf duyarsız | ✅ Birebir: `P1-a` ve `P1-A` farklıdır; SQL Server tarafında C# ile uyumlu BIN2 collation kullanılır |
 | 1 | Negatif stok | Ürünü reddetme / kabul etme | ✅ Ürünü reddetme: neden `ImportErrors` tablosuna yazılır, veritabanında `OnHand >= 0` kontrolü bulunur |
-| 2 | Toplu yazma | Ara tablo ve küme bazlı SQL / tablo değerli parametre / EF Core | Açık |
-| 2 | Yarım kalan ve eş zamanlı aktarımlar | Baştan işleme / kaldığı yerden devam; sıraya alma / reddetme | Açık |
-| 4 | Stok eş zamanlılığı | Koşullu `UPDATE` / kötümser kilit / iyimser kontrol | Açık |
-| 5 | Fiyat yenileme | `PUT` isteği içinde / arka planda | Açık |
+| 1 | API yazım biçimi | Controller / Minimal API | ✅ Controller: hatalı isteğe otomatik `400` döner |
+| 1 | Veritabanı parolası | Compose'da varsayılan / yalnızca `.env` | ✅ Compose'da varsayılan: tek komutla açılır; `MSSQL_SA_PASSWORD` ile değiştirilebilir, yalnızca yerel kullanım içindir |
+| 1 | Veritabanına dışarıdan erişim | Yalnızca `localhost:14333` / kapalı | ✅ Yalnızca `localhost:14333`: tablolar ve sorgu planları incelenebilir |
+| 2 | Toplu yazma | Ara tablo ve küme bazlı SQL / tablo değerli parametre / EF Core | ✅ 1.000 ürünlük partiler `SqlBulkCopy` ile geçici tabloya, oradan tek transaction'da asıl tablolara: bellek kullanımı dosya boyutuna bağlı değil |
+| 2 | Yarım kalan ve eş zamanlı aktarımlar | Baştan işleme / kaldığı yerden devam; sıraya alma / reddetme | ✅ Kesilen aktarım baştan işlenir, aynı anda tek aktarım çalışır, diğerleri sırada `Running` görünür |
+| 4 | Stok eş zamanlılığı | Koşullu `UPDATE` / kötümser kilit / iyimser kontrol | ✅ SKU sırasıyla koşullu `UPDATE`: kontrol ve yazma tek adımdır |
+| 5 | Fiyat yenileme | `PUT` isteği içinde / arka planda | ✅ `PUT` isteği içinde: istek dönünce yeni kur her yerde geçerlidir |
 | 5 | Listeleme index'leri | Gerçek veri üzerindeki sorgu planlarına göre | Açık |
 
 ## Varsayımlar
@@ -131,6 +149,13 @@ Case'in açık bıraktığı davranışlar, kararlaştırıldıkça buraya eklen
 
 - Ürün ve varyant kodlarında büyük ve küçük harf farklı kabul edilir.
 - Varyantlarından birinin stoğu negatif olan ürün, hatalı kayıt sayılır ve tamamen reddedilir.
+- Şemaya sığmayan veya fiyatı hesaplanamayan ürünler de reddedilir: varyantı olmayan, kodu boş, çok uzun ya da ASCII dışı olan, fiyatı sayı olmayan veya 1 milyarı aşan ürünler.
+- Kodların başındaki ve sonundaki boşluklar kırpılır.
+- Yeni dosyada yer almayan ürün ve varyantlar silinmez.
+- `/data` dışına çıkan dosya adı `400`, olmayan dosya `404` alır.
+- Rezervasyon isteğinde tekrarlanan SKU'ların miktarları toplanır. Olmayan SKU `404`, geçersiz miktar `400` alır.
+- `sort` verilmezse ürünler `code` sırasıyla döner.
+- Sıfır veya negatif kur, bilinmeyen para birimi ve TRY kurunu değiştirme isteği reddedilir.
 
 ## Geliştirme kuralları
 
@@ -152,4 +177,4 @@ _5. aşamada sorgu planlarıyla birlikte doldurulacak._
 
 ## Bilinen eksikler
 
-Henüz uygulama kodu yok. Teslimde kalan eksikler ve nasıl tamamlanacakları burada listelenecek.
+Rezervasyon, listeleme ve `DIAGNOSIS.md` henüz yazılmadı. Teslimde kalan eksikler ve nasıl tamamlanacakları burada listelenecek.
