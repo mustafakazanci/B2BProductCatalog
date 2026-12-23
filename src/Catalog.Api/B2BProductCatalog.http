@@ -25,3 +25,12 @@ POST {{host}}/reservations/{{reservationId}}/confirm
 
 ###
 POST {{host}}/reservations/{{reservationId}}/cancel
+
+### Ürünleri listele
+GET {{host}}/products?category=C012&brand=B104&minPrice=100&maxPrice=500&sort=price_asc&page=1&pageSize=20
+
+### Kuru değiştir
+PUT {{host}}/rates/USD
+Content-Type: application/json
+
+{"rate": 41.25}

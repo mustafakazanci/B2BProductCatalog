@@ -2,7 +2,7 @@
 
 Tedarikçiden gelen büyük XML dosyasını içe aktaran, ürünleri TRY fiyatına göre listeleyen ve sipariş öncesinde stok ayıran katalog servisi.
 
-> **Durum:** Ortam, şema, XML içe aktarımı ve stok rezervasyonu hazır. Listeleme henüz yok. Bu dosya proje ilerledikçe güncellenir; ölçülmemiş hiçbir değer burada sonuç olarak yazılmaz.
+> **Durum:** A, B ve C görevleri çalışıyor. Listeleme index'leri ve `DIAGNOSIS.md` henüz eklenmedi. Bu dosya proje ilerledikçe güncellenir; ölçülmemiş hiçbir değer burada sonuç olarak yazılmaz.
 
 **Teknolojiler:** .NET 8 Web API, EF Core 8, SQL Server 2022, Docker Compose
 
@@ -34,6 +34,13 @@ Stok ayırmak, onaylamak ve stok durumunu görmek için:
 curl -X POST http://localhost:8080/reservations -H "Content-Type: application/json" -d '{"items":[{"sku":"P0000001-1","quantity":5}]}'
 curl -X POST http://localhost:8080/reservations/{id}/confirm
 curl http://localhost:8080/variants/P0000001-1/stock
+```
+
+Ürünleri listelemek ve kuru değiştirmek için:
+
+```bash
+curl "http://localhost:8080/products?category=C012&minPrice=100&maxPrice=500&sort=price_asc&page=1&pageSize=20"
+curl -X PUT http://localhost:8080/rates/USD -H "Content-Type: application/json" -d '{"rate": 41.25}'
 ```
 
 Hazır istekler `src/Catalog.Api/B2BProductCatalog.http` dosyasındadır.
@@ -95,11 +102,11 @@ Durum: ⬜ başlamadı, 🟡 sürüyor, ✅ test edildi
 
 | No | Gereksinim | Durum |
 |---|---|---|
-| B1 | İsteğe bağlı `category`, `brand`, `minPrice`, `maxPrice` filtreleri | ⬜ |
-| B2 | `price_asc` / `price_desc` sıralaması, eşit fiyatta `code` sırası | ⬜ |
-| B3 | Sayfalama, `pageSize` en fazla 100, yanıtta `items` ve `totalCount` | ⬜ |
-| B4 | Fiyat, en ucuz varyantın TRY karşılığıdır (liste fiyatı × kur, iki ondalık) | ⬜ |
-| B5 | `PUT /rates/{currency}` sonrası yeni kur en geç 60 saniyede fiyata, filtreye ve sıralamaya yansır | ⬜ |
+| B1 | İsteğe bağlı `category`, `brand`, `minPrice`, `maxPrice` filtreleri | ✅ |
+| B2 | `price_asc` / `price_desc` sıralaması, eşit fiyatta `code` sırası | ✅ |
+| B3 | Sayfalama, `pageSize` en fazla 100, yanıtta `items` ve `totalCount` | ✅ |
+| B4 | Fiyat, en ucuz varyantın TRY karşılığıdır (liste fiyatı × kur, iki ondalık) | ✅ |
+| B5 | `PUT /rates/{currency}` sonrası yeni kur en geç 60 saniyede fiyata, filtreye ve sıralamaya yansır | ✅ |
 
 ### C. Stok rezervasyonu
 
@@ -184,7 +191,9 @@ Case'in açık bıraktığı davranışlar, kararlaştırıldıkça buraya eklen
 - `/data` dışına çıkan dosya adı `400`, olmayan dosya `404` alır.
 - Rezervasyon isteğinde tekrarlanan SKU'ların miktarları toplanır. Olmayan SKU `404`, geçersiz miktar `400` alır.
 - Yeni rezervasyonun durumu `Pending` olur; sonra `Confirmed` veya `Cancelled` durumuna geçer.
-- `sort` verilmezse ürünler `code` sırasıyla döner.
+- `sort` verilmezse ürünler `code` sırasıyla döner. Azalan fiyat sıralamasında da eşit fiyatlar artan `code` sırasındadır.
+- Geçersiz `sort`, `page` veya 100'den büyük `pageSize` sessizce düzeltilmez, `400` alır.
+- Fiyat, TRY'ye çevrilirken yarım kuruş yukarı yuvarlanır (4,125 → 4,13).
 - Sıfır veya negatif kur, bilinmeyen para birimi ve TRY kurunu değiştirme isteği reddedilir.
 
 ## Geliştirme kuralları
@@ -224,4 +233,4 @@ _5. aşamada sorgu planlarıyla birlikte doldurulacak._
 
 ## Bilinen eksikler
 
-Listeleme ve `DIAGNOSIS.md` henüz yazılmadı. Teslimde kalan eksikler ve nasıl tamamlanacakları burada listelenecek.
+Listeleme index'leri ve `DIAGNOSIS.md` henüz eklenmedi. Teslimde kalan eksikler ve nasıl tamamlanacakları burada listelenecek.

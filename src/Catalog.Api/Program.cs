@@ -9,6 +9,7 @@ builder.Services.AddDbContext<CatalogDbContext>(options =>
     options.UseSqlServer(builder.Configuration.GetConnectionString("Catalog")));
 
 builder.Services.AddScoped<ReservationService>();
+builder.Services.AddScoped<RateService>();
 builder.Services.AddHostedService<ImportWorker>();
 
 var app = builder.Build();
