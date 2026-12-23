@@ -1,8 +1,9 @@
 using System.Data;
 using Catalog.Api.Data;
+using Catalog.Api.Models;
 using Microsoft.Data.SqlClient;
 
-namespace Catalog.Api.Imports;
+namespace Catalog.Api.Services;
 
 /// <summary>
 /// Kayıtları partiler halinde yazar: önce geçici tablolara toplu kopyalar,

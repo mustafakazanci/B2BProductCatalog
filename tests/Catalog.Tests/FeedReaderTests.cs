@@ -1,5 +1,6 @@
 using System.Text;
-using Catalog.Api.Imports;
+using Catalog.Api.Models;
+using Catalog.Api.Services;
 
 namespace Catalog.Tests;
 

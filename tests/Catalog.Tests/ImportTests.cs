@@ -1,7 +1,7 @@
 using System.Net;
 using System.Net.Http.Json;
-using Catalog.Api.Data;
-using Catalog.Api.Imports;
+using Catalog.Api.DTOs;
+using Catalog.Api.Entity;
 using Microsoft.EntityFrameworkCore;
 
 namespace Catalog.Tests;

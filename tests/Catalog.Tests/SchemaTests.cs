@@ -1,4 +1,5 @@
 using Catalog.Api.Data;
+using Catalog.Api.Entity;
 using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 

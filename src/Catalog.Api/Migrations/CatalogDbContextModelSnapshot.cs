@@ -8,7 +8,7 @@ using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 
 #nullable disable
 
-namespace Catalog.Api.Data.Migrations
+namespace Catalog.Api.Migrations
 {
     [DbContext(typeof(CatalogDbContext))]
     partial class CatalogDbContextModelSnapshot : ModelSnapshot
@@ -22,7 +22,7 @@ namespace Catalog.Api.Data.Migrations
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
 
-            modelBuilder.Entity("Catalog.Api.Data.ExchangeRate", b =>
+            modelBuilder.Entity("Catalog.Api.Entity.ExchangeRate", b =>
                 {
                     b.Property<string>("Currency")
                         .HasColumnType("char(3)");
@@ -53,7 +53,7 @@ namespace Catalog.Api.Data.Migrations
                         });
                 });
 
-            modelBuilder.Entity("Catalog.Api.Data.Import", b =>
+            modelBuilder.Entity("Catalog.Api.Entity.Import", b =>
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
@@ -88,7 +88,7 @@ namespace Catalog.Api.Data.Migrations
                     b.ToTable("Imports");
                 });
 
-            modelBuilder.Entity("Catalog.Api.Data.ImportError", b =>
+            modelBuilder.Entity("Catalog.Api.Entity.ImportError", b =>
                 {
                     b.Property<long>("Id")
                         .ValueGeneratedOnAdd()
@@ -118,7 +118,7 @@ namespace Catalog.Api.Data.Migrations
                     b.ToTable("ImportErrors");
                 });
 
-            modelBuilder.Entity("Catalog.Api.Data.Product", b =>
+            modelBuilder.Entity("Catalog.Api.Entity.Product", b =>
                 {
                     b.Property<string>("Code")
                         .HasColumnType("varchar(32)")
@@ -146,7 +146,7 @@ namespace Catalog.Api.Data.Migrations
                     b.ToTable("Products");
                 });
 
-            modelBuilder.Entity("Catalog.Api.Data.ProductDescription", b =>
+            modelBuilder.Entity("Catalog.Api.Entity.ProductDescription", b =>
                 {
                     b.Property<string>("ProductCode")
                         .HasColumnType("varchar(32)")
@@ -161,7 +161,7 @@ namespace Catalog.Api.Data.Migrations
                     b.ToTable("ProductDescriptions");
                 });
 
-            modelBuilder.Entity("Catalog.Api.Data.Reservation", b =>
+            modelBuilder.Entity("Catalog.Api.Entity.Reservation", b =>
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
@@ -179,7 +179,7 @@ namespace Catalog.Api.Data.Migrations
                     b.ToTable("Reservations");
                 });
 
-            modelBuilder.Entity("Catalog.Api.Data.ReservationItem", b =>
+            modelBuilder.Entity("Catalog.Api.Entity.ReservationItem", b =>
                 {
                     b.Property<Guid>("ReservationId")
                         .HasColumnType("uniqueidentifier");
@@ -201,7 +201,7 @@ namespace Catalog.Api.Data.Migrations
                         });
                 });
 
-            modelBuilder.Entity("Catalog.Api.Data.Variant", b =>
+            modelBuilder.Entity("Catalog.Api.Entity.Variant", b =>
                 {
                     b.Property<string>("Sku")
                         .HasColumnType("varchar(40)")
@@ -240,55 +240,55 @@ namespace Catalog.Api.Data.Migrations
                         });
                 });
 
-            modelBuilder.Entity("Catalog.Api.Data.ImportError", b =>
+            modelBuilder.Entity("Catalog.Api.Entity.ImportError", b =>
                 {
-                    b.HasOne("Catalog.Api.Data.Import", null)
+                    b.HasOne("Catalog.Api.Entity.Import", null)
                         .WithMany()
                         .HasForeignKey("ImportId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
                 });
 
-            modelBuilder.Entity("Catalog.Api.Data.ProductDescription", b =>
+            modelBuilder.Entity("Catalog.Api.Entity.ProductDescription", b =>
                 {
-                    b.HasOne("Catalog.Api.Data.Product", null)
+                    b.HasOne("Catalog.Api.Entity.Product", null)
                         .WithOne()
-                        .HasForeignKey("Catalog.Api.Data.ProductDescription", "ProductCode")
+                        .HasForeignKey("Catalog.Api.Entity.ProductDescription", "ProductCode")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
                 });
 
-            modelBuilder.Entity("Catalog.Api.Data.ReservationItem", b =>
+            modelBuilder.Entity("Catalog.Api.Entity.ReservationItem", b =>
                 {
-                    b.HasOne("Catalog.Api.Data.Reservation", null)
+                    b.HasOne("Catalog.Api.Entity.Reservation", null)
                         .WithMany("Items")
                         .HasForeignKey("ReservationId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
-                    b.HasOne("Catalog.Api.Data.Variant", null)
+                    b.HasOne("Catalog.Api.Entity.Variant", null)
                         .WithMany()
                         .HasForeignKey("Sku")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
                 });
 
-            modelBuilder.Entity("Catalog.Api.Data.Variant", b =>
+            modelBuilder.Entity("Catalog.Api.Entity.Variant", b =>
                 {
-                    b.HasOne("Catalog.Api.Data.ExchangeRate", null)
+                    b.HasOne("Catalog.Api.Entity.ExchangeRate", null)
                         .WithMany()
                         .HasForeignKey("Currency")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
-                    b.HasOne("Catalog.Api.Data.Product", null)
+                    b.HasOne("Catalog.Api.Entity.Product", null)
                         .WithMany()
                         .HasForeignKey("ProductCode")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
                 });
 
-            modelBuilder.Entity("Catalog.Api.Data.Reservation", b =>
+            modelBuilder.Entity("Catalog.Api.Entity.Reservation", b =>
                 {
                     b.Navigation("Items");
                 });

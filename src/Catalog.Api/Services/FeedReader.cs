@@ -1,16 +1,9 @@
 using System.Globalization;
 using System.Xml;
 using System.Xml.Linq;
+using Catalog.Api.Models;
 
-namespace Catalog.Api.Imports;
-
-public record FeedVariant(string Sku, decimal Price, string Currency, int Stock);
-
-public record FeedProduct(
-    string Code, string Name, string Category, string Brand, string Description, List<FeedVariant> Variants);
-
-/// <summary>Dosyadaki bir ürün kaydı: ya geçerli bir ürün ya da ret nedeni taşır.</summary>
-public record FeedRecord(int Number, string? Code, FeedProduct? Product, string? Error);
+namespace Catalog.Api.Services;
 
 public static class FeedReader
 {

@@ -1,13 +1,10 @@
-using System.ComponentModel.DataAnnotations;
 using Catalog.Api.Data;
+using Catalog.Api.DTOs;
+using Catalog.Api.Entity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 
-namespace Catalog.Api.Imports;
-
-public record StartImportRequest([StringLength(260)] string FileName);
-public record StartImportResponse(Guid Id);
-public record ImportResponse(string Status, int RecordsRead, int InvalidRecords);
+namespace Catalog.Api.Controllers;
 
 [ApiController]
 [Route("imports")]

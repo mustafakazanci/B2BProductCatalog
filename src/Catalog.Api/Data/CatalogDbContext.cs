@@ -1,3 +1,4 @@
+using Catalog.Api.Entity;
 using Microsoft.EntityFrameworkCore;
 
 namespace Catalog.Api.Data;

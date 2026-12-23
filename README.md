@@ -12,7 +12,7 @@ Tedarikçiden gelen büyük XML dosyasını içe aktaran, ürünleri TRY fiyatı
 docker compose up --build
 ```
 
-API `http://localhost:8080` adresinde açılır, şema otomatik oluşur. Veritabanına bu bilgisayardan `localhost,14333` ile bağlanılabilir.
+API `http://localhost:8080` adresinde açılır, şema otomatik oluşur. Veritabanına bu bilgisayardan `127.0.0.1,14333` ile bağlanılabilir.
 
 Örnek veriyi üretmek için (Python 3 yeterlidir):
 
@@ -35,6 +35,25 @@ dotnet test
 ```
 
 .NET 8 SDK ve çalışan bir Docker gerekir. Testler geçici bir SQL Server 2022 container'ı açar ve bitince siler.
+
+## Proje yapısı
+
+```
+B2BProductCatalog.sln
+docker-compose.yml
+generate_feed.py
+data/                  Üretilen XML dosyaları (depoya eklenmez)
+src/Catalog.Api/
+  Program.cs           Servis kayıtları ve başlatma
+  Controllers/         HTTP uçları
+  DTOs/                İstek ve yanıt modelleri
+  Services/            XML okuma, toplu yazma ve arka plan işleri
+  Models/              Uygulama içinde taşınan, veritabanında karşılığı olmayan modeller
+  Entity/              Veritabanı tablolarının sınıfları
+  Data/                DbContext, migration başlatma, SQL kilidi ve ortak SQL
+  Migrations/          EF Core migration'ları
+tests/Catalog.Tests/   Gerçek SQL Server üzerinde çalışan testler
+```
 
 ## Gereksinimler
 
@@ -128,7 +147,7 @@ Her karar, ilgili aşama başlamadan verilir. Seçenekler, karar verildikten son
 
 | Aşama | Karar | Seçenekler | Sonuç |
 |---|---|---|---|
-| 1 | Proje yapısı | Tek API ve test projesi / çok katmanlı çözüm | ✅ Tek API ve test projesi: kapsam küçük, akışı izlemek kolay |
+| 1 | Proje yapısı | Tek API ve test projesi / çok katmanlı çözüm | ✅ Tek API ve test projesi: kapsam küçük, akışı izlemek kolay. API içinde türe göre klasörler kullanılır |
 | 1 | Birincil anahtar | `code` ve `sku` / ayrı sayısal kimlik | ✅ `code` ve `sku`: case kayıtları bunlarla tanımlıyor |
 | 1 | Açıklama metni | Ürün tablosunda / ayrı tabloda | ✅ Ayrı tabloda: uzun metin listeleme sorgularına yük olmaz |
 | 1 | Şemanın uygulanması | API açılışında kilitli migration / ayrı migration adımı | ✅ API açılışında kilitli migration: tek komutla kurulum, kopyalar çakışmaz |
@@ -136,7 +155,7 @@ Her karar, ilgili aşama başlamadan verilir. Seçenekler, karar verildikten son
 | 1 | Negatif stok | Ürünü reddetme / kabul etme | ✅ Ürünü reddetme: neden `ImportErrors` tablosuna yazılır, veritabanında `OnHand >= 0` kontrolü bulunur |
 | 1 | API yazım biçimi | Controller / Minimal API | ✅ Controller: hatalı isteğe otomatik `400` döner |
 | 1 | Veritabanı parolası | Compose'da varsayılan / yalnızca `.env` | ✅ Compose'da varsayılan: tek komutla açılır; `MSSQL_SA_PASSWORD` ile değiştirilebilir, yalnızca yerel kullanım içindir |
-| 1 | Veritabanına dışarıdan erişim | Yalnızca `localhost:14333` / kapalı | ✅ Yalnızca `localhost:14333`: tablolar ve sorgu planları incelenebilir |
+| 1 | Veritabanına dışarıdan erişim | Yalnızca `127.0.0.1:14333` / kapalı | ✅ Yalnızca `127.0.0.1:14333`: tablolar ve sorgu planları incelenebilir |
 | 2 | Toplu yazma | Ara tablo ve küme bazlı SQL / tablo değerli parametre / EF Core | ✅ 1.000 ürünlük partiler `SqlBulkCopy` ile geçici tabloya, oradan tek transaction'da asıl tablolara: bellek kullanımı dosya boyutuna bağlı değil |
 | 2 | Yarım kalan ve eş zamanlı aktarımlar | Baştan işleme / kaldığı yerden devam; sıraya alma / reddetme | ✅ Kesilen aktarım baştan işlenir, aynı anda tek aktarım çalışır, diğerleri sırada `Running` görünür |
 | 4 | Stok eş zamanlılığı | Koşullu `UPDATE` / kötümser kilit / iyimser kontrol | ✅ SKU sırasıyla koşullu `UPDATE`: kontrol ve yazma tek adımdır |

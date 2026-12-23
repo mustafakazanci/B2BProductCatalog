@@ -1,8 +1,9 @@
 using Catalog.Api.Data;
+using Catalog.Api.Entity;
 using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 
-namespace Catalog.Api.Imports;
+namespace Catalog.Api.Services;
 
 /// <summary>
 /// Running durumundaki aktarımları sırayla işler. Kuyruk veritabanıdır: kopya çökerse

@@ -1,5 +1,5 @@
 using Catalog.Api.Data;
-using Catalog.Api.Imports;
+using Catalog.Api.Services;
 using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);

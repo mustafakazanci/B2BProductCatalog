@@ -1,0 +1,11 @@
+@host = http://localhost:8080
+
+### Aktarımı başlat
+POST {{host}}/imports
+Content-Type: application/json
+
+{"fileName": "small.xml"}
+
+### Aktarım durumu (id, yukarıdaki yanıttan alınır)
+@importId = 00000000-0000-0000-0000-000000000000
+GET {{host}}/imports/{{importId}}
