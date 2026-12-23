@@ -18,6 +18,9 @@ public class SqlServerFixture : IAsyncLifetime
     /// <summary>Uygulamanın kendisi: testler gerçek HTTP isteği gönderir.</summary>
     public WebApplicationFactory<Program> App { get; private set; } = null!;
 
+    /// <summary>Aynı veritabanını kullanan ikinci kopya: eş zamanlılık testleri istekleri ikisine dağıtır.</summary>
+    public WebApplicationFactory<Program> SecondApp { get; private set; } = null!;
+
     public string DataDirectory { get; } = Directory.CreateTempSubdirectory("catalog-tests-").FullName;
 
     public async Task InitializeAsync()
@@ -25,16 +28,17 @@ public class SqlServerFixture : IAsyncLifetime
         await _container.StartAsync();
         App = CreateApp();
         App.CreateClient(); // Uygulamayı başlatır, şema bu sırada oluşur.
+        SecondApp = CreateApp();
     }
 
-    /// <summary>Aynı veritabanına bağlı yeni bir uygulama kopyası oluşturur.</summary>
-    public WebApplicationFactory<Program> CreateApp() =>
+    private WebApplicationFactory<Program> CreateApp() =>
         new WebApplicationFactory<Program>().WithWebHostBuilder(host => host
             .UseSetting("ConnectionStrings:Catalog", ConnectionString("Catalog"))
             .UseSetting("DataDirectory", DataDirectory));
 
     public async Task DisposeAsync()
     {
+        await SecondApp.DisposeAsync();
         await App.DisposeAsync();
         await _container.DisposeAsync();
         Directory.Delete(DataDirectory, recursive: true);

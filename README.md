@@ -2,7 +2,7 @@
 
 Tedarikçiden gelen büyük XML dosyasını içe aktaran, ürünleri TRY fiyatına göre listeleyen ve sipariş öncesinde stok ayıran katalog servisi.
 
-> **Durum:** Ortam, şema ve XML içe aktarımı hazır. Rezervasyon ve listeleme henüz yok. Bu dosya proje ilerledikçe güncellenir; ölçülmemiş hiçbir değer burada sonuç olarak yazılmaz.
+> **Durum:** Ortam, şema, XML içe aktarımı ve stok rezervasyonu hazır. Listeleme henüz yok. Bu dosya proje ilerledikçe güncellenir; ölçülmemiş hiçbir değer burada sonuç olarak yazılmaz.
 
 **Teknolojiler:** .NET 8 Web API, EF Core 8, SQL Server 2022, Docker Compose
 
@@ -28,13 +28,23 @@ curl -X POST http://localhost:8080/imports -H "Content-Type: application/json" -
 curl http://localhost:8080/imports/{id}
 ```
 
+Stok ayırmak, onaylamak ve stok durumunu görmek için:
+
+```bash
+curl -X POST http://localhost:8080/reservations -H "Content-Type: application/json" -d '{"items":[{"sku":"P0000001-1","quantity":5}]}'
+curl -X POST http://localhost:8080/reservations/{id}/confirm
+curl http://localhost:8080/variants/P0000001-1/stock
+```
+
+Hazır istekler `src/Catalog.Api/B2BProductCatalog.http` dosyasındadır.
+
 ## Testler
 
 ```bash
 dotnet test
 ```
 
-.NET 8 SDK ve çalışan bir Docker gerekir. Testler geçici bir SQL Server 2022 container'ı açar ve bitince siler.
+.NET 8 SDK ve çalışan bir Docker gerekir. Testler geçici bir SQL Server 2022 container'ı açar ve bitince siler. Eş zamanlılık testleri istekleri aynı veritabanına bağlı iki uygulama kopyasına dağıtır.
 
 ## Proje yapısı
 
@@ -95,14 +105,14 @@ Durum: ⬜ başlamadı, 🟡 sürüyor, ✅ test edildi
 
 | No | Gereksinim | Durum |
 |---|---|---|
-| C1 | `POST /reservations` başarılıysa `201`, `id` ve `status` döner | ⬜ |
-| C2 | `GET /variants/{sku}/stock`: `onHand`, `reserved`, `available` | ⬜ |
-| C3 | `available = onHand − reserved` hiçbir zaman sıfırın altına düşmez | ⬜ |
-| C4 | Kalemlerin ya hepsi ayrılır ya hiçbiri; stok yetmezse `409` | ⬜ |
-| C5 | Onay `onHand` ve `reserved` değerlerinden, iptal yalnızca `reserved` değerinden düşer | ⬜ |
-| C6 | Aynı işlemin tekrarı `200` döner ve stoğu değiştirmez; çelişen işlem `409` döner | ⬜ |
-| C7 | Kurallar eş zamanlı isteklerde ve birden fazla uygulama kopyasında geçerlidir | ⬜ |
-| C8 | Son stok yarışı, gerçek SQL Server üzerinde otomatik testle doğrulanır | ⬜ |
+| C1 | `POST /reservations` başarılıysa `201`, `id` ve `status` döner | ✅ |
+| C2 | `GET /variants/{sku}/stock`: `onHand`, `reserved`, `available` | ✅ |
+| C3 | `available = onHand − reserved` hiçbir zaman sıfırın altına düşmez | ✅ |
+| C4 | Kalemlerin ya hepsi ayrılır ya hiçbiri; stok yetmezse `409` | ✅ |
+| C5 | Onay `onHand` ve `reserved` değerlerinden, iptal yalnızca `reserved` değerinden düşer | ✅ |
+| C6 | Aynı işlemin tekrarı `200` döner ve stoğu değiştirmez; çelişen işlem `409` döner | ✅ |
+| C7 | Kurallar eş zamanlı isteklerde ve birden fazla uygulama kopyasında geçerlidir | ✅ |
+| C8 | Son stok yarışı, gerçek SQL Server üzerinde otomatik testle doğrulanır | ✅ |
 
 ### D. Teşhis, teslim ve bonus
 
@@ -173,6 +183,7 @@ Case'in açık bıraktığı davranışlar, kararlaştırıldıkça buraya eklen
 - Yeni dosyada yer almayan ürün ve varyantlar silinmez.
 - `/data` dışına çıkan dosya adı `400`, olmayan dosya `404` alır.
 - Rezervasyon isteğinde tekrarlanan SKU'ların miktarları toplanır. Olmayan SKU `404`, geçersiz miktar `400` alır.
+- Yeni rezervasyonun durumu `Pending` olur; sonra `Confirmed` veya `Cancelled` durumuna geçer.
 - `sort` verilmezse ürünler `code` sırasıyla döner.
 - Sıfır veya negatif kur, bilinmeyen para birimi ve TRY kurunu değiştirme isteği reddedilir.
 
@@ -213,4 +224,4 @@ _5. aşamada sorgu planlarıyla birlikte doldurulacak._
 
 ## Bilinen eksikler
 
-Rezervasyon, listeleme ve `DIAGNOSIS.md` henüz yazılmadı. Teslimde kalan eksikler ve nasıl tamamlanacakları burada listelenecek.
+Listeleme ve `DIAGNOSIS.md` henüz yazılmadı. Teslimde kalan eksikler ve nasıl tamamlanacakları burada listelenecek.

@@ -9,3 +9,19 @@ Content-Type: application/json
 ### Aktarım durumu (id, yukarıdaki yanıttan alınır)
 @importId = 00000000-0000-0000-0000-000000000000
 GET {{host}}/imports/{{importId}}
+
+### Stok durumu
+GET {{host}}/variants/P0000001-1/stock
+
+### Stok ayır
+POST {{host}}/reservations
+Content-Type: application/json
+
+{"items": [{"sku": "P0000001-1", "quantity": 5}]}
+
+### Onayla veya iptal et (id, yukarıdaki yanıttan alınır)
+@reservationId = 00000000-0000-0000-0000-000000000000
+POST {{host}}/reservations/{{reservationId}}/confirm
+
+###
+POST {{host}}/reservations/{{reservationId}}/cancel
