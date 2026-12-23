@@ -56,6 +56,7 @@ public class RateTests(SqlServerFixture sql) : IAsyncLifetime
     [InlineData("TRY", "2", HttpStatusCode.BadRequest)]
     [InlineData("try", "2", HttpStatusCode.BadRequest)]
     [InlineData("GBP", "50", HttpStatusCode.NotFound)]
+    [InlineData("USDX", "50", HttpStatusCode.NotFound)]
     public async Task Rejects_invalid_rate(string currency, string rate, HttpStatusCode expected)
     {
         var response = await _copies[0].PutAsync($"/rates/{currency}",
@@ -65,23 +66,23 @@ public class RateTests(SqlServerFixture sql) : IAsyncLifetime
     }
 
     [Fact]
-    public async Task Prices_stay_consistent_when_two_rates_change_together()
+    public async Task Rate_change_waits_for_another_uncommitted_rate_change()
     {
-        // İki para biriminde de varyantı olan ürünler; en ucuzu iki kura birden bağlı.
-        await using (var db = sql.CreateContext())
-        {
-            for (var i = 0; i < 1000; i++)
-                AddProduct(db, $"{_category}-{i}", (10m + i, "USD"), (9m + i, "EUR"));
-            await db.SaveChangesAsync();
-        }
+        await AddProductAsync("both", (10m, "USD"), (9m, "EUR"));
 
-        for (var round = 0; round < 15; round++)
-        {
-            await Task.WhenAll(
-                PutAsync("USD", 30 + round % 2 * 20, _copies[0]),
-                PutAsync("EUR", 55 - round % 2 * 20, _copies[1]));
-            Assert.Equal(0, await CountStalePricesAsync());
-        }
+        // Çakışma şansa bırakılmaz: başka bir kopyanın bitmemiş USD güncellemesi elle açık tutulur.
+        await using var db = sql.CreateContext();
+        await using var otherCopy = await db.Database.BeginTransactionAsync();
+        await db.ExchangeRates.Where(r => r.Currency == "USD")
+            .ExecuteUpdateAsync(s => s.SetProperty(r => r.Rate, 20m));
+
+        var eurChange = PutAsync("EUR", 50);
+        var finishedEarly = await Task.WhenAny(eurChange, Task.Delay(1000)) == eurChange;
+        await otherCopy.CommitAsync();
+
+        Assert.False(finishedEarly, "EUR değişimi, USD değişimi bitmeden eski USD kuruyla hesaplandı.");
+        Assert.Equal(HttpStatusCode.OK, await eurChange);
+        Assert.Equal([("both", 200m)], await ListAsync("")); // min(10 × 20, 9 × 50)
     }
 
     [Fact]

@@ -1,3 +1,4 @@
+using System.Data;
 using Catalog.Api.Data;
 using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
@@ -35,7 +36,8 @@ public class RateService(CatalogDbContext db)
         await connection.OpenAsync(ct);
 
         await using var command = new SqlCommand(UpdateSql, connection) { CommandTimeout = 120 };
-        command.Parameters.AddWithValue("@currency", currency);
+        // Tür açıkça verilir: varsayılan nvarchar, char(3) sütunda dönüşüme ve taramaya yol açar.
+        command.Parameters.Add(new SqlParameter("@currency", SqlDbType.VarChar) { Value = currency });
         command.Parameters.AddWithValue("@rate", rate);
         return (int)(await command.ExecuteScalarAsync(ct))! == 1;
     }
