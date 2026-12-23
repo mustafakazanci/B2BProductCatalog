@@ -179,6 +179,19 @@ Her karar, ilgili aşama başlamadan verilir. Seçenekler, karar verildikten son
 | 5 | Fiyat yenileme | `PUT` isteği içinde / arka planda | ✅ `PUT` isteği içinde: istek dönünce yeni kur her yerde geçerlidir |
 | 5 | Listeleme index'leri | Dar 3 index / kapsayan 3 index / kapsayan 4 index | ✅ Kapsayan 3 index: ölçümler "Index gerekçeleri" bölümünde |
 
+### Veri erişimi
+
+Varsayılan tercih EF Core'dur; SQL yalnızca EF Core'un karşılamadığı yerde kullanılır.
+
+| İşlem | Teknoloji | Neden |
+|---|---|---|
+| Kayıt işlemleri ve ürün listeleme | EF Core | Takibi kolay, parametreler ve türler modelden gelir |
+| Rezervasyon | EF Core (`ExecuteUpdateAsync`) ve açık transaction | Kontrol ve yazma tek `UPDATE` olur, kayıt önce belleğe okunmaz |
+| Kur güncelleme | EF Core transaction'ı ve iki kısa SQL | Tablo kilidinin LINQ karşılığı yoktur; fiyat formülü aktarımla ortak kalır |
+| Toplu aktarım | `SqlBulkCopy` ve ham SQL | Yaklaşık 600.000 varyantı EF Core ile izlemek bellek ve komut sayısı açısından uygun değildir |
+
+`SqlBulkCopy` hız içindir ve yalnızca geçici tablolara yazar. Doğruluğu, asıl tabloları güncelleyen transaction sağlar.
+
 ## Varsayımlar
 
 Case'in açık bıraktığı davranışlar, kararlaştırıldıkça buraya eklenir.

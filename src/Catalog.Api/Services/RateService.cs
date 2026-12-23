@@ -7,23 +7,14 @@ namespace Catalog.Api.Services;
 
 public class RateService(CatalogDbContext db)
 {
-    private const string UpdateSql = $"""
-        SET XACT_ABORT ON;
+    // Yalnızca bu para biriminde varyantı olan ürünler. Fiyat formülü aktarımla ortaktır.
+    private const string RecalculateSql = $"""
         {PriceSql.CreateAffectedTable}
-        BEGIN TRANSACTION;
-
-        -- TABLOCKX: kur güncellemeleri sırayla çalışır ve süren aktarım partisi beklenir.
-        -- Yoksa USD ve EUR aynı anda değişince fiyat, diğer kurun eski değeriyle hesaplanabilirdi.
-        UPDATE ExchangeRates WITH (TABLOCKX) SET Rate = @rate WHERE Currency = @currency;
-        DECLARE @updated int = @@ROWCOUNT;
 
         INSERT #Affected (ProductCode)
         SELECT DISTINCT ProductCode FROM Variants WHERE Currency = @currency;
 
         {PriceSql.Recalculate}
-
-        COMMIT;
-        SELECT @updated;
         """;
 
     /// <summary>
@@ -32,13 +23,26 @@ public class RateService(CatalogDbContext db)
     /// </summary>
     public async Task<bool> UpdateAsync(string currency, decimal rate, CancellationToken ct)
     {
-        await using var connection = new SqlConnection(db.Database.GetConnectionString());
-        await connection.OpenAsync(ct);
+        db.Database.SetCommandTimeout(120);
 
-        await using var command = new SqlCommand(UpdateSql, connection) { CommandTimeout = 120 };
-        // Tür açıkça verilir: varsayılan nvarchar, char(3) sütunda dönüşüme ve taramaya yol açar.
-        command.Parameters.Add(new SqlParameter("@currency", SqlDbType.VarChar) { Value = currency });
-        command.Parameters.AddWithValue("@rate", rate);
-        return (int)(await command.ExecuteScalarAsync(ct))! == 1;
+        // Commit edilmeden çıkılırsa kur da fiyatlar da eski haline döner.
+        await using var transaction = await db.Database.BeginTransactionAsync(ct);
+
+        // Kilit commit'e kadar sürer: kur güncellemeleri sırayla çalışır ve süren aktarım partisi
+        // beklenir. Yoksa USD ve EUR aynı anda değişince fiyat, diğer kurun eski değeriyle
+        // hesaplanabilirdi. LINQ'te kilit ipucu olmadığı için SQL ile yazılır.
+        await db.Database.ExecuteSqlRawAsync("SELECT COUNT(*) FROM ExchangeRates WITH (TABLOCKX, HOLDLOCK)", ct);
+
+        var updated = await db.ExchangeRates
+            .Where(r => r.Currency == currency)
+            .ExecuteUpdateAsync(s => s.SetProperty(r => r.Rate, rate), ct);
+        if (updated == 0) return false;
+
+        // Tür açıkça verilir: varsayılan nvarchar, char(3) sütunda gereksiz dönüşüme yol açar.
+        var parameter = new SqlParameter("@currency", SqlDbType.VarChar) { Value = currency };
+        await db.Database.ExecuteSqlRawAsync(RecalculateSql, [parameter], ct);
+
+        await transaction.CommitAsync(ct);
+        return true;
     }
 }
