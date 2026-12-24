@@ -128,7 +128,7 @@ Durum: ⬜ başlamadı, 🟡 sürüyor, ✅ test edildi
 |---|---|---|
 | D1 | `DIAGNOSIS.md`, en fazla 1 sayfa | ✅ |
 | T1 | README: komutlar, kararlar, index gerekçeleri, süre ve bellek ölçümü, eksikler | ✅ |
-| T2 | `generate_feed.py` kökte, üretilen XML dosyaları depoda değil | 🟡 |
+| T2 | `generate_feed.py` kökte, üretilen XML dosyaları depoda değil | ✅ |
 | X1 | Bonus: `Idempotency-Key`; aynı gövde aynı rezervasyonu, farklı gövde `422` döner | ⬜ |
 | X2 | Bonus: `RESERVATION_TTL_SECONDS` (varsayılan 900); süresi geçen onaylanamaz (`409`), stok 30 saniyede serbest kalır | ⬜ |
 
