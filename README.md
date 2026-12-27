@@ -43,7 +43,7 @@ curl "http://localhost:8080/products?category=C012&minPrice=100&maxPrice=500&sor
 curl -X PUT http://localhost:8080/rates/USD -H "Content-Type: application/json" -d '{"rate": 41.25}'
 ```
 
-Hazır istekler `src/Catalog.Api/B2BProductCatalog.http` dosyasındadır.
+`curl` komutları Bash (Windows'ta Git Bash) içindir, PowerShell'de aynen çalışmaz. Aynı istekler Visual Studio veya VS Code (REST Client eklentisi) ile açılabilen `src/Catalog.Api/B2BProductCatalog.http` dosyasında hazırdır.
 
 ## Testler
 
@@ -51,7 +51,7 @@ Hazır istekler `src/Catalog.Api/B2BProductCatalog.http` dosyasındadır.
 dotnet test
 ```
 
-.NET 8 SDK ve çalışan bir Docker gerekir. Testler geçici bir SQL Server 2022 container'ı açar ve bitince siler. Eş zamanlılık testleri istekleri aynı veritabanına bağlı iki uygulama kopyasına dağıtır.
+.NET 8 SDK (8.0.400 veya üstü bir 8.0 sürümü) ve çalışan bir Docker gerekir. Testler geçici bir SQL Server 2022 container'ı açar ve bitince siler. Eş zamanlılık testleri istekleri aynı veritabanına bağlı iki uygulama kopyasına dağıtır.
 
 ## Proje yapısı
 
@@ -274,4 +274,6 @@ Aktarımdan sonra okunan, hatalı, ürün ve varyant sayıları `feed-1.xml.summ
 - Kur değişimi, fiyatlar güncellenene kadar yanıt vermez (199.020 üründe yaklaşık 3 saniye). Ürün sayısı çok artarsa güncelleme arka plana alınabilir.
 - `totalCount` her istekte yeniden sayılır ve ileri sayfalarda atlanan satırlar da okunur. Yük artarsa sayı kısa süreli önbelleğe alınabilir, sayfalama son görülen kayda göre yapılabilir.
 - API veritabanına `sa` kullanıcısıyla bağlanır. Canlı ortamda yetkisi sınırlı bir kullanıcı ve depo dışında tutulan bir parola gerekir.
-- Bonuslar (`Idempotency-Key` ve rezervasyon süre dolumu) yapılmadı.
+- Bonuslar (`Idempotency-Key` ve rezervasyon süre dolumu) yapılmadı. Nasıl tamamlanacakları:
+  - `Idempotency-Key`: `Reservations` tablosuna anahtar, gövde özeti ve anahtar için benzersiz index eklenir. Satır stoktan önce yazılır; aynı anahtarla gelen ikinci istek ilk rezervasyonu, gövde farklıysa `422` alır.
+  - Süre dolumu: onay sırasında süre kontrol edilir ve süresi geçen rezervasyon `409` alır. 10 saniyede bir çalışan arka plan görevi, süresi dolanları kapatıp stoğu serbest bırakır.
